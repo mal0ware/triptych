@@ -116,6 +116,19 @@ Same put. Finite differences are central differences of the formula with a 0.1% 
 
 Finite differences match the formula to at least five significant figures. The simulated greeks are all within 1.5 standard errors. Simulated gamma and vega are the same estimator up to a constant, which is why their errors are equal (see `PAPER.md`).
 
+### Delta and vega by three simulation estimators (2026-12-16)
+
+`scripts/greek_estimators.py` estimates delta and vega of the same put at spot 36, 40 and 44 by finite difference (bump and revalue with common random numbers, central, bumps of 1% and 0.1%), by the pathwise method and by the likelihood ratio. Each uses the same 2 million normal draws with no antithetic paths, so only the estimator differs. Variance is per payoff. A second check repeats each estimate 400 times at 10,000 payoffs and takes the RMSE against the formula. Everything is in `results/greek_estimators.md`; the code is `src/triptych/greek_estimators.py`.
+
+Variance per payoff, spot 40:
+
+| Greek | Formula | Finite difference, 1% | Finite difference, 0.1% | Pathwise | Likelihood ratio |
+| --- | --- | --- | --- | --- | --- |
+| Delta | -0.344578 | 0.161 | 0.166 | 0.167 | 0.614 |
+| Vega | 14.730806 | 369.1 | 369.2 | 369.3 | 4,288 |
+
+All 24 estimates are within 2.0 standard errors of the formula. The likelihood ratio needs no derivative of the payoff and pays for it in variance: 3.7 times the pathwise variance for delta and 11.6 times for vega at the money, 6.1 and 21.6 times at spot 36, and 2.8 and 6.5 times at 44. The finite difference with common random numbers is nearly the pathwise estimator: the put's payoff is continuous, so each path's central difference tends to the pathwise derivative as the bump shrinks, and the variances agree to within 4% for delta and 0.3% for vega. Its 1% bump has slightly lower variance and a bias of order the bump squared; at spot 36 that version is 2.0 standard errors off, the largest of the 24. On this option the pathwise method wins. The likelihood ratio would earn its place on a payoff with a jump, such as a digital, where pathwise does not apply. That case is not run here.
+
 ### Convergence rates
 
 Fitted log-log slopes. The simulated curves plot the root-mean-square error over 100 independent runs per point (20 for least-squares Monte Carlo). Their intervals are 95% bootstrap intervals: resample the runs at each point, recompute the errors, refit, 2,000 times. The tree and finite-difference curves are deterministic and have no interval.
