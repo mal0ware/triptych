@@ -1,6 +1,32 @@
 # Triptych
 
-One option priced three ways, by formula, by binomial tree and by simulation, with a measured rate of convergence for each. American puts get a simulated lower and upper bound around a tree value. (A triptych is one picture in three panels.)
+[![ci](https://github.com/mal0ware/triptych/actions/workflows/ci.yml/badge.svg)](https://github.com/mal0ware/triptych/actions/workflows/ci.yml)
+
+I price one option three ways: by formula, by binomial tree and by simulation. Then I measure how fast the tree and the simulation close in on the answer. For American puts, which can be exercised early, the simulation gives a lower and an upper bound around the tree value.
+
+![Error of the tree, of four Monte Carlo estimators and of least-squares Monte Carlo, each against the expected slope](results/triptych.png)
+
+Left: the plain tree's error falls as one over the number of steps. Middle: every Monte Carlo estimator's error falls as one over the square root of the number of payoffs, and variance reduction moves the line down without changing its slope. Right: least-squares Monte Carlo against the tree. Valued on its own paths it is biased high at small path counts. Valued on fresh paths it is biased low, as a lower bound should be.
+
+- A plain tree needs 16,105 steps to stay within 0.00005 of the formula. A smoothed tree with Richardson extrapolation gets there with 368.
+- Antithetic paths and a control variate cut the simulation from 4.4 billion payoffs to 441 million for the same standard error.
+- On six American puts from Longstaff and Schwartz (2001), the tree lands inside the simulated bounds every time. The bounds are 0.004 to 0.014 apart.
+
+This is textbook material on one model, Black-Scholes with constant volatility and no dividends. The point is that it is checked against the published tables, tested, and reproducible from one repo.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/).
+
+```
+git clone https://github.com/mal0ware/triptych
+cd triptych
+uv sync
+uv run pytest
+uv run python scripts/reproduce.py --fast
+```
+
+`--fast` takes seconds and writes to `results-fast/`. Drop it to rebuild the tables and figures in `results/`, which took 423 seconds on my machine. The Greek estimator comparison has its own script, `scripts/greek_estimators.py`.
 
 ## Result
 
@@ -28,25 +54,9 @@ For American puts the Longstaff-Schwartz exercise rule was fitted on one set of 
 
 The tree lies inside the bracket in all six cells. The bracket is 0.004 to 0.014 wide. The lower bound sits 0.000 to 0.003 below the tree, and the upper bound 0.003 to 0.012 above it. Least-squares Monte Carlo in the usual form, with the rule fitted and valued on the same paths, also reproduces all 20 values of the paper's Table 1 within three of its reported standard errors.
 
-![Error of the tree, of four Monte Carlo estimators and of least-squares Monte Carlo, each against the expected slope](results/triptych.png)
-
-Left: the plain tree's error falls as one over the number of steps. Middle: every Monte Carlo estimator's error falls as one over the square root of the number of payoffs, and variance reduction moves the line down without changing its slope. Right: least-squares Monte Carlo against the tree. Valued on its own paths it is biased high at small path counts. Valued on fresh paths it is biased low, as a lower bound should be.
-
-The main limit: this is one model, Black-Scholes with constant volatility and rates and no dividends, and the headline is one at-the-money put. The step and path counts above are specific to it.
-
 ## The question
 
 A formula, a tree and a simulation should give the same price. How fast does each one get there, and what can a simulation say about the price of an option that can be exercised early?
-
-## Reproduce
-
-```
-uv sync
-uv run pytest
-uv run python scripts/reproduce.py
-```
-
-The last command rebuilds every table and figure in `results/`. It took 423 seconds here, most of it in the upper bounds. `--fast` runs small sizes in a few seconds and writes to `results-fast/`, which is not committed; CI uses it.
 
 ## What was built
 
@@ -184,7 +194,7 @@ None. Every number comes from a formula or a seeded simulation.
 
 ## How it is tested
 
-`uv run pytest` runs 1,342 tests in about 25 seconds.
+`uv run pytest` runs 1,352 tests in about 20 seconds.
 
 - Put-call parity to within four units of machine precision, over 480 parameter sets
 - The Black-Scholes differential equation holds for the analytic greeks
@@ -205,7 +215,8 @@ None. Every number comes from a formula or a seeded simulation.
 ```
 src/triptych/          the code
 tests/                 maths tests
-scripts/reproduce.py   one command rebuilds every figure and table
+scripts/reproduce.py   rebuilds every figure and table except the Greek estimator ones
+scripts/greek_estimators.py   rebuilds results/greek_estimators.csv and .md
 results/               committed figures and tables
 PAPER.md               citations, formulas, comparison with the sources
 ```
